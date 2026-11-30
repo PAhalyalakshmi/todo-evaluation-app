@@ -1,15 +1,4 @@
-import { useTheme } from "@emotion/react";
-import {
-  CancelRounded,
-  Close,
-  Delete,
-  DeleteRounded,
-  DoneAll,
-  Search,
-  RadioButtonChecked,
-  MoreVert,
-  MoveUpRounded,
-} from "@mui/icons-material";
+import { useContext, useState, useEffect, useMemo, useCallback, useRef, memo } from "react";
 import {
   Box,
   Button,
@@ -20,30 +9,19 @@ import {
   InputAdornment,
   Tooltip,
 } from "@mui/material";
-import { useCallback, useContext, useEffect, useMemo, useState, memo, useRef } from "react";
-import { CategoryBadge, CustomDialogTitle, EditTask, TaskItem } from "..";
-import { TaskContext } from "../../contexts/TaskContext";
-import { UserContext } from "../../contexts/UserContext";
-import { useResponsiveDisplay } from "../../hooks/useResponsiveDisplay";
-import { useStorageState } from "../../hooks/useStorageState";
-import { DialogBtn } from "../../styles";
-import { ColorPalette } from "../../theme/themeConfig";
-import type { Category, Task, UUID } from "../../types/user";
-import { getFontColor, showToast } from "../../utils";
 import {
-  NoTasks,
-  RingAlarm,
-  SearchClear,
-  SearchInput,
-  TaskActionContainer,
-  TasksContainer,
-  CategoriesListContainer,
-  TaskNotFound,
-} from "./tasks.styled";
-import { TaskMenu } from "./TaskMenu";
-import { TaskIcon } from "../TaskIcon";
+  CancelRounded,
+  Close,
+  Delete,
+  DeleteRounded,
+  DoneAll,
+  MoreVert,
+  MoveUpRounded,
+  RadioButtonChecked,
+  Search,
+} from "@mui/icons-material";
+import { useTheme } from "@emotion/react";
 import { useToasterStore } from "react-hot-toast";
-import { TaskSort } from "./TaskSort";
 import {
   DndContext,
   DragEndEvent,
@@ -59,7 +37,38 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
+import type { Category, PriorityLevel, Task, UUID } from "../../types/user";
+import { UserContext } from "../../contexts/UserContext";
+import { TaskContext } from "../../contexts/TaskContext";
 import DisabledThemeProvider from "../../contexts/DisabledThemeProvider";
+import { useStorageState } from "../../hooks/useStorageState";
+import { useResponsiveDisplay } from "../../hooks/useResponsiveDisplay";
+import { getFontColor, showToast } from "../../utils";
+import { matchesDateFilter } from "../../utils/timeUtils";
+import { ColorPalette } from "../../theme/themeConfig";
+import {
+  CategoriesListContainer,
+  NoTasks,
+  RingAlarm,
+  SearchClear,
+  SearchInput,
+  TaskActionContainer,
+  TaskNotFound,
+  TasksContainer,
+} from "./tasks.styled";
+import { DialogBtn } from "../../styles";
+import { CategoryBadge, CustomDialogTitle, TaskIcon } from "..";
+import { FilterBar } from "../FilterBar";
+import { TaskItem } from "./TaskItem";
+import { TaskMenu } from "./TaskMenu";
+import { TaskSort } from "./TaskSort";
+import { EditTask } from "./EditTask";
+
+const PRIORITY_WEIGHT: Record<PriorityLevel, number> = {
+  High: 3,
+  Medium: 2,
+  Low: 1,
+};
 
 const TaskMenuButton = memo(
   ({ task, onClick }: { task: Task; onClick: (event: React.MouseEvent<HTMLElement>) => void }) => (
@@ -90,6 +99,9 @@ export const TasksList: React.FC = () => {
     setAnchorPosition,
     search,
     setSearch,
+    dateFilter,
+    priorityFilter,
+    resetFilters,
     highlightMatchingText,
     multipleSelectedTasks,
     setMultipleSelectedTasks,
@@ -149,10 +161,6 @@ export const TasksList: React.FC = () => {
       top: event.clientY,
       left: event.clientX,
     });
-
-    // if (!isMobile && !expandedTasks.includes(taskId)) {
-    //   toggleShowMore(taskId);
-    // }
   };
 
   // focus search input on ctrl + /
@@ -182,6 +190,20 @@ export const TasksList: React.FC = () => {
         pinnedTasks = pinnedTasks.filter(categoryFilter);
       }
 
+      // Filter tasks based on active due date filter
+      if (dateFilter !== "all") {
+        const byDate = (task: Task) => matchesDateFilter(task.deadline, task.done, dateFilter);
+        unpinnedTasks = unpinnedTasks.filter(byDate);
+        pinnedTasks = pinnedTasks.filter(byDate);
+      }
+
+      // Filter tasks based on active priority filter
+      if (priorityFilter !== "all") {
+        const byPriority = (task: Task) => (task.priority || "Medium") === priorityFilter;
+        unpinnedTasks = unpinnedTasks.filter(byPriority);
+        pinnedTasks = pinnedTasks.filter(byPriority);
+      }
+
       // Filter tasks based on the search input
       const searchLower = search.toLowerCase();
       const searchFilter = (task: Task) =>
@@ -191,22 +213,27 @@ export const TasksList: React.FC = () => {
       pinnedTasks = pinnedTasks.filter(searchFilter);
 
       // Sort tasks based on the selected sort option
-      const sortTasks = (tasks: Task[]) => {
+      const sortTasks = (list: Task[]) => {
         switch (sortOption) {
+          case "priority":
+            return [...list].sort(
+              (a, b) =>
+                PRIORITY_WEIGHT[b.priority || "Medium"] - PRIORITY_WEIGHT[a.priority || "Medium"],
+            );
           case "dateCreated":
-            return [...tasks].sort(
+            return [...list].sort(
               (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
             );
           case "dueDate":
-            return [...tasks].sort((a, b) => {
+            return [...list].sort((a, b) => {
               if (!a.deadline) return 1;
               if (!b.deadline) return -1;
               return new Date(a.deadline).getTime() - new Date(b.deadline).getTime();
             });
           case "alphabetical":
-            return [...tasks].sort((a, b) => a.name.localeCompare(b.name));
+            return [...list].sort((a, b) => a.name.localeCompare(b.name));
           case "custom":
-            return [...tasks].sort((a, b) => {
+            return [...list].sort((a, b) => {
               if (a.position != null && b.position != null) return a.position - b.position;
               if (a.position == null && b.position != null) return 1;
               if (a.position != null && b.position == null) return -1;
@@ -214,7 +241,7 @@ export const TasksList: React.FC = () => {
             });
 
           default:
-            return tasks;
+            return list;
         }
       };
 
@@ -230,7 +257,7 @@ export const TasksList: React.FC = () => {
 
       return [...pinnedTasks, ...unpinnedTasks];
     },
-    [search, selectedCatId, user.settings?.doneToBottom, sortOption],
+    [search, selectedCatId, dateFilter, priorityFilter, user.settings?.doneToBottom, sortOption],
   );
 
   const orderedTasks = useMemo(() => reorderTasks(user.tasks), [user.tasks, reorderTasks]);
@@ -262,7 +289,6 @@ export const TasksList: React.FC = () => {
   }, [selectedTaskId, deleteDialogOpen, user.tasks]);
 
   const cancelDeleteTask = () => {
-    // Cancels the delete task operation
     setDeleteDialogOpen(false);
   };
 
@@ -271,13 +297,11 @@ export const TasksList: React.FC = () => {
       ...prevUser,
       tasks: prevUser.tasks.map((task) => {
         if (multipleSelectedTasks.includes(task.id)) {
-          // Mark the task as done if selected
           return { ...task, done: true, lastSave: new Date() };
         }
         return task;
       }),
     }));
-    // Clear the selected task IDs after the operation
     setMultipleSelectedTasks([]);
   };
 
@@ -401,56 +425,63 @@ export const TasksList: React.FC = () => {
     setActiveDragId(event.active.id as string);
   };
 
+  const hasActiveFilters = Boolean(search) || dateFilter !== "all" || priorityFilter !== "all";
+
   return (
     <>
       <TaskMenu />
       <TasksContainer style={{ marginTop: user.settings.showProgressBar ? "0" : "24px" }}>
         {user.tasks.length > 0 && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: "10px", mb: "8px" }}>
-            <DisabledThemeProvider>
-              <SearchInput
-                inputRef={searchRef}
-                color="primary"
-                placeholder="Search for task..."
-                autoComplete="off"
-                value={search}
-                disabled={moveMode}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                }}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Search sx={{ color: "white", opacity: moveMode ? 0.5 : undefined }} />
-                      </InputAdornment>
-                    ),
-                    endAdornment: search ? (
-                      <InputAdornment position="end">
-                        <SearchClear
-                          color={
-                            orderedTasks.length === 0 && user.tasks.length > 0 ? "error" : "default"
-                          }
-                          onClick={() => setSearch("")}
-                        >
-                          <Close
-                            sx={{
-                              color:
-                                orderedTasks.length === 0 && user.tasks.length > 0
-                                  ? `${ColorPalette.red} !important`
-                                  : "white",
-                              transition: ".3s all",
-                            }}
-                          />
-                        </SearchClear>
-                      </InputAdornment>
-                    ) : undefined,
-                  },
-                }}
-              />
-              <TaskSort />
-            </DisabledThemeProvider>
-          </Box>
+          <>
+            <Box sx={{ display: "flex", alignItems: "center", gap: "10px", mb: "8px" }}>
+              <DisabledThemeProvider>
+                <SearchInput
+                  inputRef={searchRef}
+                  color="primary"
+                  placeholder="Search for task..."
+                  autoComplete="off"
+                  value={search}
+                  disabled={moveMode}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                  }}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Search sx={{ color: "white", opacity: moveMode ? 0.5 : undefined }} />
+                        </InputAdornment>
+                      ),
+                      endAdornment: search ? (
+                        <InputAdornment position="end">
+                          <SearchClear
+                            color={
+                              orderedTasks.length === 0 && user.tasks.length > 0
+                                ? "error"
+                                : "default"
+                            }
+                            onClick={() => setSearch("")}
+                          >
+                            <Close
+                              sx={{
+                                color:
+                                  orderedTasks.length === 0 && user.tasks.length > 0
+                                    ? `${ColorPalette.red} !important`
+                                    : "white",
+                                transition: ".3s all",
+                              }}
+                            />
+                          </SearchClear>
+                        </InputAdornment>
+                      ) : undefined,
+                    },
+                  }}
+                />
+                <TaskSort />
+              </DisabledThemeProvider>
+            </Box>
+            <FilterBar />
+          </>
         )}
         {categories !== undefined && categories?.length > 0 && user.settings.enableCategories && (
           <CategoriesListContainer>
@@ -507,7 +538,6 @@ export const TasksList: React.FC = () => {
                 )}
               </span>
             </div>
-            {/* TODO: add more features */}
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <Tooltip title="Mark selected as done">
                 <IconButton
@@ -544,7 +574,7 @@ export const TasksList: React.FC = () => {
             </Button>
           </TaskActionContainer>
         )}
-        {search && orderedTasks.length > 1 && user.tasks.length > 0 && (
+        {hasActiveFilters && orderedTasks.length > 0 && user.tasks.length > 0 && (
           <div
             style={{
               textAlign: "center",
@@ -559,7 +589,6 @@ export const TasksList: React.FC = () => {
             </b>
           </div>
         )}
-        {/* FIXME: dry */}
         {user.tasks.length !== 0 ? (
           moveMode ? (
             <DndContext
@@ -671,11 +700,16 @@ export const TasksList: React.FC = () => {
             Click on the <span>+</span> button to add one
           </NoTasks>
         )}
-        {search && orderedTasks.length === 0 && user.tasks.length > 0 ? (
+        {hasActiveFilters && orderedTasks.length === 0 && user.tasks.length > 0 ? (
           <TaskNotFound>
             <b>No tasks found</b>
             <br />
-            Try searching with different keywords.
+            Try adjusting your search, date, or priority filters.
+            <div style={{ marginTop: "12px" }}>
+              <Button variant="outlined" onClick={resetFilters}>
+                Reset Filters
+              </Button>
+            </div>
             <div style={{ marginTop: "14px" }}>
               <TaskIcon scale={0.8} />
             </div>
@@ -740,7 +774,6 @@ export const TasksList: React.FC = () => {
                   ...multipleSelectedTasks.filter((id) => !prevUser.deletedTasks?.includes(id)),
                 ],
               }));
-              // Clear the selected task IDs after the operation
               setMultipleSelectedTasks([]);
               setDeleteSelectedOpen(false);
             }}

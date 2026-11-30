@@ -1,5 +1,5 @@
 import { ReactNode, useState, useCallback, useMemo, useContext } from "react";
-import { Category, SortOption, UUID } from "../types/user";
+import { Category, DateFilterOption, PriorityLevel, SortOption, UUID } from "../types/user";
 import { useStorageState } from "../hooks/useStorageState";
 import { HighlightedText } from "../components/tasks/tasks.styled";
 import { TaskContext, TaskContextType } from "./TaskContext";
@@ -22,11 +22,27 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
     "sessionStorage",
   );
   const [search, setSearch] = useStorageState<string>("", "search", "sessionStorage");
+  const [dateFilter, setDateFilter] = useStorageState<DateFilterOption>(
+    "all",
+    "dateFilter",
+    "sessionStorage",
+  );
+  const [priorityFilter, setPriorityFilter] = useStorageState<PriorityLevel | "all">(
+    "all",
+    "priorityFilter",
+    "sessionStorage",
+  );
   const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [sortAnchorEl, setSortAnchorEl] = useState<null | HTMLElement>(null);
 
   const [moveMode, setMoveMode] = useStorageState<boolean>(false, "moveMode", "sessionStorage");
+
+  const resetFilters = useCallback(() => {
+    setDateFilter("all");
+    setPriorityFilter("all");
+    setSearch("");
+  }, [setDateFilter, setPriorityFilter, setSearch]);
 
   const sortOption = user.settings.sortOption;
   const setSortOption = useCallback(
@@ -60,10 +76,8 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
       setAnchorEl(null);
       setMultipleSelectedTasks((prevSelectedTaskIds) => {
         if (prevSelectedTaskIds.includes(taskId)) {
-          // Deselect the task if already selected
           return prevSelectedTaskIds.filter((id) => id !== taskId);
         } else {
-          // Select the task if not selected
           return [...prevSelectedTaskIds, taskId];
         }
       });
@@ -71,7 +85,6 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
     [setMultipleSelectedTasks],
   );
 
-  // Memoize this function since it's used in render
   const highlightMatchingText = useCallback(
     (text: string) => {
       if (!search) {
@@ -91,7 +104,6 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const handleDeleteTask = useCallback(() => {
-    // Opens the delete task dialog
     if (selectedTaskId) {
       setDeleteDialogOpen(true);
     }
@@ -100,9 +112,6 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
   const handleCloseMoreMenu = useCallback(() => {
     setAnchorEl(null);
     document.body.style.overflow = "visible";
-    // if (selectedTaskId && !isMobile && expandedTasks.includes(selectedTaskId)) {
-    //   toggleShowMore(selectedTaskId);
-    // }
   }, []);
 
   const updateCategory = useCallback(
@@ -130,7 +139,6 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
     [setUser],
   );
 
-  // Memoize the context value to prevent recreation on every render
   const contextValue = useMemo<TaskContextType>(
     () => ({
       selectedTaskId,
@@ -144,6 +152,11 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
       toggleShowMore,
       search,
       setSearch,
+      dateFilter,
+      setDateFilter,
+      priorityFilter,
+      setPriorityFilter,
+      resetFilters,
       highlightMatchingText,
       multipleSelectedTasks,
       setMultipleSelectedTasks,
@@ -171,6 +184,11 @@ export const TaskProvider = ({ children }: { children: ReactNode }) => {
       toggleShowMore,
       search,
       setSearch,
+      dateFilter,
+      setDateFilter,
+      priorityFilter,
+      setPriorityFilter,
+      resetFilters,
       highlightMatchingText,
       multipleSelectedTasks,
       setMultipleSelectedTasks,

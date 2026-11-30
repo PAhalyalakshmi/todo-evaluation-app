@@ -1,5 +1,5 @@
 import { Dispatch, ReactNode, SetStateAction, createContext } from "react";
-import type { Category, SortOption, UUID } from "../types/user";
+import type { Category, DateFilterOption, PriorityLevel, SortOption, UUID } from "../types/user";
 
 interface TaskState {
   selectedTaskId: UUID | null;
@@ -8,6 +8,8 @@ interface TaskState {
   expandedTasks: UUID[];
   multipleSelectedTasks: UUID[];
   search: string;
+  dateFilter: DateFilterOption;
+  priorityFilter: PriorityLevel | "all";
   editModalOpen: boolean;
   deleteDialogOpen: boolean;
   sortOption: SortOption;
@@ -22,6 +24,9 @@ interface TaskActions {
   setExpandedTasks: Dispatch<SetStateAction<UUID[]>>;
   setMultipleSelectedTasks: Dispatch<SetStateAction<UUID[]>>;
   setSearch: Dispatch<SetStateAction<string>>;
+  setDateFilter: Dispatch<SetStateAction<DateFilterOption>>;
+  setPriorityFilter: Dispatch<SetStateAction<PriorityLevel | "all">>;
+  resetFilters: () => void;
   toggleShowMore: (taskId: UUID) => void;
   handleSelectTask: (taskId: UUID) => void;
   highlightMatchingText: (text: string) => ReactNode;

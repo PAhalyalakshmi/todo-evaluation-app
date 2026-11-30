@@ -25,6 +25,7 @@ import {
 import { calculateDateDifference, formatDate, getFontColor, systemInfo } from "../../utils";
 import { RenderTaskDescription } from "./RenderTaskDescription";
 import { CategoryBadge } from "..";
+import { PriorityBadge } from "../PriorityBadge";
 import { UserContext } from "../../contexts/UserContext";
 import { TaskContext } from "../../contexts/TaskContext";
 import { useSortable } from "@dnd-kit/sortable";
@@ -166,6 +167,7 @@ export const TaskItem = memo(
           )}
           <TaskHeader>
             <TaskName done={task.done}>{textHighlighter(task.name)}</TaskName>
+            <PriorityBadge priority={task.priority || "Medium"} />
             <Tooltip
               title={
                 moveMode && enableMoveMode

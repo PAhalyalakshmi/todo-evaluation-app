@@ -1,9 +1,21 @@
-import { timeAgo, formatDate, calculateDateDifference } from "../timeUtils";
+import {
+  timeAgo,
+  formatDate,
+  calculateDateDifference,
+  isDeadlineToday,
+  isDeadlineOverdue,
+  isDeadlineUpcoming,
+  matchesDateFilter,
+} from "../timeUtils";
 
 describe("Date Utility Functions", () => {
   beforeEach(() => {
     // Mock navigator.language
     vi.stubGlobal("navigator", { language: "en-US" });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe("timeAgo", () => {
@@ -156,6 +168,56 @@ describe("Date Utility Functions", () => {
 
       const result = calculateDateDifference(deadline);
       expect(result).toBe("in 5 hours");
+    });
+  });
+
+  describe("Date Filter Helpers", () => {
+    it("should identify deadlines falling on today", () => {
+      const now = new Date("2025-05-22T10:00:00");
+      vi.setSystemTime(now);
+
+      expect(isDeadlineToday(new Date("2025-05-22T23:00:00"))).toBe(true);
+      expect(isDeadlineToday(new Date("2025-05-23T09:00:00"))).toBe(false);
+      expect(isDeadlineToday(undefined)).toBe(false);
+    });
+
+    it("should identify overdue deadlines only when task is incomplete", () => {
+      const now = new Date("2025-05-22T10:00:00");
+      vi.setSystemTime(now);
+
+      const pastDeadline = new Date("2025-05-21T18:00:00");
+      const futureDeadline = new Date("2025-05-23T18:00:00");
+
+      expect(isDeadlineOverdue(pastDeadline, false)).toBe(true);
+      expect(isDeadlineOverdue(pastDeadline, true)).toBe(false);
+      expect(isDeadlineOverdue(futureDeadline, false)).toBe(false);
+      expect(isDeadlineOverdue(undefined, false)).toBe(false);
+    });
+
+    it("should identify upcoming deadlines after today", () => {
+      const now = new Date("2025-05-22T10:00:00");
+      vi.setSystemTime(now);
+
+      expect(isDeadlineUpcoming(new Date("2025-05-23T08:00:00"))).toBe(true);
+      expect(isDeadlineUpcoming(new Date("2025-05-22T20:00:00"))).toBe(false);
+      expect(isDeadlineUpcoming(undefined)).toBe(false);
+    });
+
+    it("should evaluate matchesDateFilter across all filter options", () => {
+      const now = new Date("2025-05-22T10:00:00");
+      vi.setSystemTime(now);
+
+      const todayDeadline = new Date("2025-05-22T18:00:00");
+      const pastDeadline = new Date("2025-05-20T18:00:00");
+      const futureDeadline = new Date("2025-05-25T18:00:00");
+
+      expect(matchesDateFilter(todayDeadline, false, "today")).toBe(true);
+      expect(matchesDateFilter(pastDeadline, false, "overdue")).toBe(true);
+      expect(matchesDateFilter(pastDeadline, true, "overdue")).toBe(false);
+      expect(matchesDateFilter(futureDeadline, false, "upcoming")).toBe(true);
+      expect(matchesDateFilter(undefined, false, "noDeadline")).toBe(true);
+      expect(matchesDateFilter(todayDeadline, false, "noDeadline")).toBe(false);
+      expect(matchesDateFilter(undefined, false, "all")).toBe(true);
     });
   });
 });

@@ -2,22 +2,36 @@
 <img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/public/logo192.png" width="128px" />
 </p> -->
 
-# 📝React.js Todo App
+# 📝 React.js Todo App — Enhanced with Date Filters & Task Priority Management
 
-<p align="center"><i>A fast and modern Todo app built with React, featuring task sharing via link, P2P Task Sync with WebRTC, theme customization, offline usage as a PWA, and caching for smooth performance.</i></p>
+<p align="center"><i>A fast and modern Todo app built with React, TypeScript, and Material UI, enhanced with due-date filtering, task priority management, P2P Task Sync with WebRTC, theme customization, and offline PWA support.</i></p>
 
 <img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/baner.png" />
 
-## [https://react-cool-todo-app.netlify.app/](https://react-cool-todo-app.netlify.app/)
+## ✨ Enhancements Added
 
-[![Netlify Status](https://api.netlify.com/api/v1/badges/e3b07d34-f0da-4280-9076-fd40eea893c6/deploy-status)](https://app.netlify.com/sites/react-cool-todo-app/deploys)
-![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/maciekt07/TodoApp?color=%23b624ff)
-![GitHub created at ](https://img.shields.io/github/created-at/maciekt07/TodoApp?color=%23b624ff)
-![GitHub last commit](https://img.shields.io/github/last-commit/maciekt07/TodoApp?color=%23b624ff)
+### 📅 Smart Date Filters (`FilterBar` & `timeUtils`)
 
-<!-- <p align="center">
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/iPhone%20Mockup%20black.png" width="400px" />
-</p> -->
+- Filter tasks dynamically by due-date status: **All Dates**, **Today**, **Upcoming**, **Overdue**, and **No Deadline**.
+- Uses timezone-safe local calendar day comparisons (`isDeadlineToday`, `isDeadlineOverdue`, `isDeadlineUpcoming`, and `matchesDateFilter`) in `src/utils/timeUtils.ts`.
+- Automatically excludes completed tasks from **Overdue** filters while keeping incomplete past-due tasks highlighted.
+
+### 🚩 Task Priority Management (`PriorityBadge`)
+
+- Assign and update priority levels (**High**, **Medium**, **Low**) when creating (`AddTask.tsx`) or editing (`EditTask.tsx`) tasks.
+- Colour-coded, accessible `<PriorityBadge />` chips displayed on every task card (`TaskItem.tsx`).
+- Filter tasks by priority level in `<FilterBar />` and sort tasks by priority weight (`High` → `Medium` → `Low`) inside `TasksList.tsx`.
+
+### 🧠 Clean State Management & Modular Architecture
+
+- **Separation of Concerns:** UI filter states (`dateFilter`, `priorityFilter`, `search`, `sortOption`) are managed independently in `TaskContext` / `TaskProvider` (persisted via `sessionStorage`), cleanly separated from task business data stored in `UserContext`.
+- **Combined Filtering & Reset:** Combine Date, Priority, Category, and Search filters simultaneously with instant result counts and a one-click **Reset Filters** action.
+
+### 🧪 Unit Testing
+
+- Added Vitest unit test suites in `src/utils/__tests__/timeUtils.test.ts` covering today, upcoming, overdue (completed vs. incomplete), and no-deadline edge cases.
+
+---
 
 ## 💻 Tech Stack
 
@@ -25,10 +39,10 @@
   <li style="vertical-align: middle;">
     <img src="https://go-skill-icons.vercel.app/api/icons?i=react" alt="react" width="24" style="vertical-align: middle; margin-right: 4px;" /> React
   </li>
-    <li style="vertical-align: middle;">
-    <img src="https://go-skill-icons.vercel.app/api/icons?i=typescript" alt="typescript" width="20" style="vertical-align: middle;margin-right: 4px;" /> Typescript
+  <li style="vertical-align: middle;">
+    <img src="https://go-skill-icons.vercel.app/api/icons?i=typescript" alt="typescript" width="20" style="vertical-align: middle;margin-right: 4px;" /> TypeScript
   </li>
-    <li style="vertical-align: middle;">
+  <li style="vertical-align: middle;">
     <img src="https://go-skill-icons.vercel.app/api/icons?i=vite" alt="vite" width="24" style="vertical-align: middle;margin-right: 4px;" /> Vite
   </li>
   <li style="vertical-align: middle;">
@@ -37,84 +51,65 @@
   <li style="vertical-align: middle;">
     <img src="https://go-skill-icons.vercel.app/api/icons?i=emotion" alt="emotion" width="24" style="vertical-align: middle;margin-right: 4px;" /> Emotion
   </li>
-    <li style="vertical-align: middle;">
+  <li style="vertical-align: middle;">
     <img src="https://go-skill-icons.vercel.app/api/icons?i=mui" alt="mui" width="24" style="vertical-align: middle;margin-right: 4px;" /> Material UI (MUI)
   </li>
 </ul>
 
-## ⚡ Features
+---
 
-### 🔗 Share Tasks by Link or QR Code
+## 📂 Key Project Structure
 
-Easily share your tasks with others using a link or QR code.
+```text
+src/
+├── components/
+│   ├── FilterBar.tsx          # Date & priority filter controls + reset button
+│   ├── PriorityBadge.tsx      # Accessible colour-coded High/Medium/Low priority chip
+│   └── tasks/
+│       ├── EditTask.tsx       # Modal form supporting priority & deadline editing
+│       ├── TaskItem.tsx       # Task card displaying PriorityBadge & deadline status
+│       └── TasksList.tsx      # Combined date, priority, category & search filtering
+├── contexts/
+│   ├── TaskContext.tsx        # Typed UI filter & task action contracts
+│   └── TaskProvider.tsx       # UI filter state management (separated from task storage)
+├── pages/
+│   ├── AddTask.tsx            # Task creation form with priority & deadline selection
+│   └── Home.tsx               # Main dashboard view
+├── types/
+│   └── user.ts                # PriorityLevel, DateFilterOption, and Task interfaces
+└── utils/
+    ├── timeUtils.ts           # Pure date comparison & formatting helpers
+    └── __tests__/
+        └── timeUtils.test.ts  # Vitest unit tests for date filtering logic
 
-**[Example Link](https://react-cool-todo-app.netlify.app/share?task=N4IgJg9gdgpiBcAzAhgGwM4wDQgA4EspYwEAXAJwFdsQpkBbOeEAdRgCN19SYACAERgA3GKgi5GUUiBxgY6AMbl8uUvmgIQAYXIxkPXsl6pkUMIQDmvXMgt8A7twAWvAEp6FpAHQArdL0QIcl4FVHwYKS9eJ1JSXHR4AHpE+1SvAE8ISlJKdhgvBQh6FP0FJwB+IQBedgBZAGsoRABpAA0ASQAxAEEADgAyUiqAJgBmdH7kdgB9MtNYVCrEXRgtCDktBlwvIIsZEBh6CB98TQBGRABOMDOAWgvRxAVb4YAGV7B7xAAWdnZ9wpiciaADE7AAbMNvohEPswPomCA3sMAKy3V7fF6vAAqrzO8DOl3gr3BXleAHZRgAtOF6MBhWCaZFojEvUa4-FnXrE15k940nAKBEWILpBAAbVA+BIzFew0uwwU7GQaMQ4Jgw1u3zOCkx7BRyHJtwUKMuyFeyGQMAUiBgo32dEYmhYQXq+0Ox1OzAeGoBECBoKhvRgMJAAF8sFKZWdwb1yWdUdryd9waMyaMcI7EWtzFA9jgPSdzogDaqYK9YYL-UFQeCbsNQ2GALo4EzoUgAZWQIiZcpZmLeHPgb3go15oxR1PDQA&userName=Maciej)**
+⚡ Core Features
+🔗 Share Tasks by Link or QR Code   Easily share your tasks with others using a link or QR code.
 
+🎨 Color Themes & Dark Mode   Choose from various color themes and toggle between light and dark modes to suit your preferences.
 
+🗣️ Task Reading AloudOption to have tasks read aloud using the native SpeechSynthesis API, with a selection of voices to choose from.
 
-### 🎨 Color Themes & Dark Mode
+📥 Import/Export TasksUsers can import and export tasks to/from JSON files to back up tasks or transfer them across devices.
 
-Choose from various color themes and toggle between light and dark modes to suit your preferences.
+📴 Progressive Web App (PWA)Installable on desktop and mobile devices with offline support, shortcuts, and app badges.
 
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/settings.png" width="500px" />
+👨‍💻 Installation & Scripts
 
-### 🗣️ Task Reading Aloud
+Install dependencies:npm install
 
-Option to have tasks read aloud using the native `SpeechSynthesis` API, with a selection of voices to choose from.
+Start the development server:npm run dev
 
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/ReadAloud.png" width="260px" alt="Task Reading Aloud" />
+The app will run at http://localhost:5173/.
 
-### 📥 Import/Export Tasks
+Run unit tests:Bashnpm test -- --run
 
-Users can import and export tasks to/from JSON files. This feature allows users to back up their tasks or transfer them to other devices easily. [Example Import File](https://github.com/maciekt07/TodoApp/blob/main/example-import.json)
+Type-check and build for production:npm run build
 
-### 📴 Progressive Web App (PWA)
+Run linter:npm run lint
 
-This app is a Progressive Web App (PWA), which means it can be installed on your device, **used even when you're offline** and behave like a native app with shortcuts and app badges.
+[!TIP]For mobile device testing, use npm run dev:host to preview the app on your local network with HTTPS and a QR code in the terminal.
 
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/pwaTaskBar.png" alt="taskbar" width="260px" />
+Credits
 
-### 🔄 Update Prompt
-
-The app features a custom update prompt that notifies users when a new version is available, allowing for easy refresh to access the latest improvements.
-
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/UpdatePrompt.png" alt="update prompt" width="260px" />
-
-### 📱 Custom Splash Screens
-
-The app automatically generates custom splash screens from a single HTML template for various iOS and iPadOS devices in both light and dark modes. These splash screens provide a smooth, native-like launch experience when the app is opened as a PWA.
-
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/SplashScreen.png" alt="Splash Screen Example" width="450px" />
-
-To generate splash screens: `npm run generate-splash`
-
-## 👨‍💻 Installation
-
-To install and run the project locally, follow these steps:
-
-- Clone the repository: `git clone https://github.com/maciekt07/TodoApp.git`
-- Navigate to the project directory: `cd TodoApp`
-- Install the dependencies: `npm install`
-- Start the development server: `npm run dev`
-
-The app will now be running at [http://localhost:5173/](http://localhost:5173/).
-
-> [!TIP]
-> For mobile device testing, use `npm run dev:host` to preview the app on your local network with HTTPS (required for camera features) and a QR code in the terminal for quick access. To enable PWA features in development, see `vite.config.ts`.
-
-## 📷 Screenshots
-
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/ss1.png" width="300px" />
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/ss2.png" width="300px" />
-
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/ss3.png" width="300px" />
-
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/sspc1.png" width="650px" />
-
-## 🚀 Performance
-
-<img src="https://raw.githubusercontent.com/maciekt07/TodoApp/main/screenshots/performance.png" width="600px" />
-
-## Credits
-
-licensed under [MIT](https://github.com/maciekt07/TodoApp/blob/main/LICENSE).
+Base application originally created by Maciej Twaróg and licensed under MIT. Enhanced with Date Filters and Task Priority Management.
+```

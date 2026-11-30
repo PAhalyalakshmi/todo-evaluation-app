@@ -1,3 +1,5 @@
+import type { DateFilterOption } from "../types/user";
+
 const MS_IN_MINUTE = 60 * 1000;
 const MS_IN_HOUR = 60 * MS_IN_MINUTE;
 const MS_IN_DAY = 24 * MS_IN_HOUR;
@@ -116,4 +118,59 @@ export const calculateDateDifference = (
 
   // beyond 7 days
   return rtf.format(dayDiff, "day");
+};
+
+/**
+ * Normalizes a Date or date string to midnight local time.
+ */
+const normalizeToLocalDay = (input: Date | string): Date => {
+  const date = new Date(input);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+};
+
+/**
+ * Checks whether a task deadline falls on today's local calendar date.
+ */
+export const isDeadlineToday = (deadline?: Date | string): boolean => {
+  if (!deadline) return false;
+  return normalizeToLocalDay(deadline).getTime() === normalizeToLocalDay(new Date()).getTime();
+};
+
+/**
+ * Checks whether a task deadline is in the past and the task is not yet completed.
+ */
+export const isDeadlineOverdue = (deadline?: Date | string, done = false): boolean => {
+  if (!deadline || done) return false;
+  return new Date(deadline).getTime() < new Date().getTime();
+};
+
+/**
+ * Checks whether a task deadline is after today's local calendar date.
+ */
+export const isDeadlineUpcoming = (deadline?: Date | string): boolean => {
+  if (!deadline) return false;
+  return normalizeToLocalDay(deadline).getTime() > normalizeToLocalDay(new Date()).getTime();
+};
+
+/**
+ * Evaluates whether a task matches the active date filter option.
+ */
+export const matchesDateFilter = (
+  deadline: Date | string | undefined,
+  done: boolean,
+  filter: DateFilterOption,
+): boolean => {
+  switch (filter) {
+    case "today":
+      return isDeadlineToday(deadline);
+    case "upcoming":
+      return isDeadlineUpcoming(deadline);
+    case "overdue":
+      return isDeadlineOverdue(deadline, done);
+    case "noDeadline":
+      return !deadline;
+    case "all":
+    default:
+      return true;
+  }
 };
